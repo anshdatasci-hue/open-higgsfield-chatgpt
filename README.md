@@ -115,7 +115,31 @@ Open the studio, press **Add key**, and paste your platform key as `id:secret`.
 ```bash
 HF_API_BASE_URL=                      # generation API origin, server only
 OPEN_HIGGSFIELD_READ_WRITE_TOKEN=     # Vercel Blob read-write token
+HF_API_KEY=                           # platform id:secret, bridge/server only
+CHATGPT_BRIDGE_TOKEN=                 # bearer token for the bridge
+CHATGPT_APPROVAL_SECRET=              # random 32+ character signing secret
 ```
+
+### Approval-gated ChatGPT bridge
+
+The optional bridge exposes only four authenticated JSON routes. It uses the
+same documented platform calls as the studio; it does not proxy arbitrary URLs.
+
+1. `POST /api/chatgpt/draft` with `{ model, prompt, media, settings }` validates
+   the catalog input and returns a preview. It never contacts the platform.
+2. After the user explicitly approves that exact preview, call
+   `POST /api/chatgpt/approve` with the returned proposal token.
+3. Call `POST /api/chatgpt/render` with the returned approval token. Only this
+   route submits a render to the platform.
+4. Poll `POST /api/chatgpt/status` with `{ requestId }` until the documented
+   terminal status and use the returned image/video URL.
+
+All bridge calls require `Authorization: Bearer $CHATGPT_BRIDGE_TOKEN`.
+Approval tokens are signed, expire after 10 minutes, and contain the validated
+generation request. Keep `HF_API_KEY`, the bridge token, and approval secret in
+server environment variables; do not put them in a ChatGPT prompt or browser
+bundle. In a Custom GPT Action, configure these routes with the bearer token
+and make the user confirmation step explicit in the GPT instructions.
 
 ### Commands
 
@@ -162,3 +186,4 @@ stays neutral so the generated work is the only color on the surface.
 
 Built for people who work in long sessions, iterating on prompts, inputs and
 settings.
+
